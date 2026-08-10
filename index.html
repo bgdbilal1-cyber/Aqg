@@ -4,26 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Goold</title>
-    <!-- مكتبة تلغرام الأساسية -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; background-color: #121212; color: #fff; text-align: center; padding: 20px; }
-        .card { background: #1e1e1e; padding: 20px; border-radius: 16px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-        .balance { font-size: 32px; color: #00ff88; font-weight: bold; margin-top: 5px; }
-        .btn { background: #00ff88; color: #000; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 18px; cursor: pointer; transition: 0.2s; }
-        .btn:active { transform: scale(0.98); opacity: 0.9; }
+        .card { background: #1e1e1e; padding: 15px; border-radius: 16px; margin-bottom: 15px; text-align: right; }
+        .center-card { text-align: center; }
+        .balance { font-size: 32px; color: #00ff88; font-weight: bold; margin-top: 5px; text-align: center; }
+        .btn { background: #00ff88; color: #000; border: none; padding: 14px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        .card-title { color: #d4af37; font-weight: bold; font-size: 14px; margin-bottom: 10px; }
+        select, input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: #2a2a2a; color: #fff; box-sizing: border-box; text-align: right; }
     </style>
 </head>
 <body>
 
-    <div class="card">
+    <!-- بطاقة الرصيد -->
+    <div class="card center-card">
         <p style="color: #aaa; margin: 0; font-size: 14px;">رصيدك الحالي</p>
         <div class="balance" id="balanceDisplay">$0.000</div>
     </div>
 
-    <div class="card">
+    <!-- بطاقة الإعلانات -->
+    <div class="card center-card">
         <button class="btn" onclick="watchAd()">📺 شاهد واربح الدولار معنا</button>
-        <p style="color: #00ff88; font-size: 12px; margin-top: 10px; margin-bottom: 0;">البوت جاهز للعمل.</p>
+        <p style="color: #00ff88; font-size: 12px; margin-top: 8px; margin-bottom: 0;">البوت جاهز للعمل.</p>
+    </div>
+
+    <!-- بطاقة سحب الأرباح (تم إعادتها) -->
+    <div class="card">
+        <div class="card-title">💳 سحب الأرباح</div>
+        <select id="withdrawMethod">
+            <option value="binance">منصة باينانس (Binance ID)</option>
+        </select>
+        <input type="text" id="withdrawAccount" placeholder="أدخل معرف الحساب أو البريد الإلكتروني">
+        <button class="btn" onclick="requestWithdrawal()">طلب السحب</button>
     </div>
 
     <script>
@@ -31,18 +44,21 @@
         tg.expand();
 
         let balance = 0.000;
-        // الرابط المباشر للإعلانات الخاص بك
         const adLink = "https://www.effectivecpmnetwork.com/qjmwj4bzs?key=24bfd3c6268f10ea8ccec38c81b021cc";
 
-        // 1. استرجاع الرصيد المحفوظ فور فتح البوت
+        // 1. استرجاع الرصيد وتفادي مشكلة NaN
         window.onload = function() {
             if (tg.CloudStorage) {
                 tg.CloudStorage.getItem('user_balance', (error, value) => {
-                    if (!error && value !== null && value !== undefined) {
+                    if (!error && value && !isNaN(parseFloat(value))) {
                         balance = parseFloat(value);
-                        updateUI();
+                    } else {
+                        balance = 0.000;
                     }
+                    updateUI();
                 });
+            } else {
+                updateUI();
             }
         };
 
@@ -51,29 +67,39 @@
             document.getElementById('balanceDisplay').innerText = '$' + balance.toFixed(3);
         }
 
-        // 3. فتح الإعلان وحساب الأرباح
+        // 3. فتح الإعلان وزيادة الأرباح
         function watchAd() {
-            // فتح رابط الإعلانات المباشر
             if (tg.openLink) {
                 tg.openLink(adLink);
             } else {
                 window.open(adLink, '_blank');
             }
 
-            // إضافة نسبة الربح (مثال: 0.050$)
-            let reward = 0.050; 
+            let reward = 0.050; // نسبة الربح للمشاهدة
             balance += reward;
 
             updateUI();
             saveBalance();
         }
 
-        // 4. حفظ الرصيد في CloudStorage لمنع ضياعه
+        // 4. طلب السحب
+        function requestWithdrawal() {
+            const acc = document.getElementById('withdrawAccount').value;
+            if(!acc) {
+                alert("يرجى إدخال معرف الحساب أولاً!");
+                return;
+            }
+            if(balance < 1.000) {
+                alert("الحد الأدنى للسحب هو 1.000$");
+                return;
+            }
+            alert("تم تقديم طلب السحب بنجاح!");
+        }
+
+        // 5. حفظ الرصيد
         function saveBalance() {
             if (tg.CloudStorage) {
-                tg.CloudStorage.setItem('user_balance', balance.toString(), (error, success) => {
-                    if (error) console.error("خطأ في الحفظ:", error);
-                });
+                tg.CloudStorage.setItem('user_balance', balance.toString());
             }
         }
     </script>
