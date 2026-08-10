@@ -34,6 +34,8 @@
         <div class="card-title">💳 سحب الأرباح</div>
         <select id="withdrawMethod">
             <option value="binance">منصة باينانس (Binance ID)</option>
+            <option value="payeer">محفظة بيير (Payeer ID)</option>
+            <option value="paypal">بايبال (PayPal Email)</option>
         </select>
         <input type="text" id="withdrawAccount" placeholder="أدخل معرف الحساب أو البريد الإلكتروني">
         <button class="btn" onclick="requestWithdrawal()">طلب السحب</button>
@@ -44,6 +46,7 @@
         tg.expand();
 
         let balance = 0.000;
+        // رابط الإعلانات الجديد
         const adLink = "https://www.effectivecpmnetwork.com/qjmwj4bzs?key=24bfd3c6268f10ea8ccec38c81b021cc";
 
         // استرجاع الرصيد عند فتح التطبيق
@@ -75,7 +78,7 @@
                 window.open(adLink, '_blank');
             }
 
-            let reward = 0.005; // تم تعديل الربح إلى 0.005$ لكل مشاهدة
+            let reward = 0.005; // 0.005$ لكل مشاهدة
             balance += reward;
 
             updateUI();
@@ -84,16 +87,18 @@
 
         // طلب السحب
         function requestWithdrawal() {
+            const method = document.getElementById('withdrawMethod').value;
             const acc = document.getElementById('withdrawAccount').value;
+
             if(!acc) {
-                alert("يرجى إدخال معرف الحساب أولاً!");
+                alert("يرجى إدخال معرف الحساب أو البريد الإلكتروني أولاً!");
                 return;
             }
             if(balance < 1.000) {
                 alert("الحد الأدنى للسحب هو 1.000$");
                 return;
             }
-            alert("تم تقديم طلب السحب بنجاح!");
+            alert("تم تقديم طلب السحب بنجاح عبر " + method.toUpperCase() + "!");
         }
 
         // حفظ الرصيد لمنع ضياعه عند الخروج
