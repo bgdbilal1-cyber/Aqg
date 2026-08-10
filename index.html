@@ -6,38 +6,39 @@
     <title>Goold</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: system-ui, sans-serif; background-color: #121212; color: #fff; text-align: center; padding: 20px; }
+        body { font-family: system-ui, -apple-system, sans-serif; background-color: #121212; color: #fff; text-align: center; padding: 20px; }
         .card { background: #1e1e1e; padding: 15px; border-radius: 16px; margin-bottom: 15px; text-align: right; }
         .center-card { text-align: center; }
         .balance { font-size: 32px; color: #00ff88; font-weight: bold; margin-top: 5px; text-align: center; }
         .btn { background: #00ff88; color: #000; border: none; padding: 14px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; }
         .card-title { color: #d4af37; font-weight: bold; font-size: 14px; margin-bottom: 10px; }
         select, input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: #2a2a2a; color: #fff; box-sizing: border-box; text-align: right; }
-        #statusMsg { font-size: 14px; margin-top: 10px; min-height: 20px; font-weight: bold; color: #aaa; }
     </style>
 </head>
 <body>
 
+    <!-- بطاقة الرصيد -->
     <div class="card center-card">
         <p style="color: #aaa; margin: 0; font-size: 14px;">رصيدك الحالي</p>
         <div class="balance" id="balanceDisplay">$0.000</div>
     </div>
 
+    <!-- بطاقة مشاهدة الإعلانات -->
     <div class="card center-card">
-        <button class="btn" onclick="watchAd()">📺 شاهد الإعلان واربح 0.003$</button>
-        <p id="statusMsg">اضغط للمشاهدة ثم عد للتطبيق</p>
+        <button class="btn" onclick="watchAd()">📺 شاهد واربح الدولار معنا</button>
+        <p style="color: #00ff88; font-size: 12px; margin-top: 8px; margin-bottom: 0;">البوت جاهز للعمل.</p>
     </div>
 
-    <!-- السحب مع القائمة الاختيارية -->
+    <!-- بطاقة سحب الأرباح -->
     <div class="card">
-        <div class="card-title">💳 طلب السحب (الحد الأدنى $1)</div>
+        <div class="card-title">💳 سحب الأرباح</div>
         <select id="withdrawMethod">
             <option value="binance">منصة باينانس (Binance ID)</option>
             <option value="payeer">محفظة بيير (Payeer ID)</option>
             <option value="paypal">بايبال (PayPal Email)</option>
         </select>
         <input type="text" id="withdrawAccount" placeholder="أدخل معرف الحساب أو البريد الإلكتروني">
-        <button class="btn" onclick="requestWithdrawal()">إرسال طلب السحب</button>
+        <button class="btn" onclick="requestWithdrawal()">طلب السحب</button>
     </div>
 
     <script>
@@ -45,50 +46,66 @@
         tg.expand();
 
         let balance = 0.000;
-        let isWaiting = false;
-        const adLink = "https://www.effectivecpmnetwork.com/jdz40te0n?key=fbfc1fdd65c16f9a64df3a018267b1d5";
+        // رابط الإعلانات الجديد
+        const adLink = "https://crummyneedle.com/pwvqw2jr3?key=c836b7ebf47f6372929432c125ba6a7b";
 
+        // استرجاع الرصيد المحفوظ عند فتح التطبيق
         window.onload = function() {
             if (tg.CloudStorage) {
                 tg.CloudStorage.getItem('user_balance', (error, value) => {
-                    if (!error && value) {
-                        balance = parseFloat(value) || 0;
-                        updateUI();
+                    if (!error && value && !isNaN(parseFloat(value))) {
+                        balance = parseFloat(value);
+                    } else {
+                        balance = 0.000;
                     }
+                    updateUI();
                 });
+            } else {
+                updateUI();
             }
         };
 
+        // تحديث إظهار الرصيد على الشاشة
         function updateUI() {
             document.getElementById('balanceDisplay').innerText = '$' + balance.toFixed(3);
         }
 
+        // مشاهدة الإعلان وزيادة 0.003$
         function watchAd() {
-            isWaiting = true;
-            document.getElementById('statusMsg').innerText = "⏳ شاهد الإعلان ثم عد للتطبيق...";
-            tg.openLink(adLink);
+            if (tg.openLink) {
+                tg.openLink(adLink);
+            } else {
+                window.open(adLink, '_blank');
+            }
+
+            let reward = 0.003; // 0.003$ لكل مشاهدة
+            balance += reward;
+
+            updateUI();
+            saveBalance();
         }
 
-        document.addEventListener("visibilitychange", function() {
-            if (document.visibilityState === 'visible' && isWaiting) {
-                balance += 0.003;
-                updateUI();
-                saveBalance();
-                document.getElementById('statusMsg').innerText = "✅ تمت الإضافة!";
-                isWaiting = false;
-            }
-        });
-
+        // طلب السحب
         function requestWithdrawal() {
             const method = document.getElementById('withdrawMethod').value;
             const acc = document.getElementById('withdrawAccount').value;
-            if(!acc) { alert("يرجى إدخال الحساب أولاً!"); return; }
-            if(balance < 1.000) { alert("الحد الأدنى للسحب هو 1.000$"); return; }
-            alert("تم إرسال طلب السحب بنجاح عبر " + method.toUpperCase() + "!");
+
+            if(!acc) {
+                alert("يرجى إدخال معرف الحساب أو البريد الإلكتروني أولاً!");
+                return;
+            }
+            if(balance < 1.000) {
+                alert("الحد الأدنى للسحب هو 1.000$");
+                return;
+            }
+            alert("تم تقديم طلب السحب بنجاح عبر " + method.toUpperCase() + "!");
         }
 
+        // حفظ الرصيد لمنع ضياعه عند الخروج
         function saveBalance() {
-            if (tg.CloudStorage) tg.CloudStorage.setItem('user_balance', balance.toString());
+            if (tg.CloudStorage) {
+                tg.CloudStorage.setItem('user_balance', balance.toString());
+            }
         }
     </script>
 </body>
