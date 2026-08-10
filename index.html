@@ -46,10 +46,10 @@
         tg.expand();
 
         let balance = 0.000;
-        let isWatching = false; // متغير للتحقق إذا اضغط على زر الإعلان
+        let isWatching = false; 
         const adLink = "https://crummyneedle.com/pwvqw2jr3?key=c836b7ebf47f6372929432c125ba6a7b";
 
-        // استرجاع الرصيد المحفوظ عند فتح التطبيق
+        // استرجاع الرصيد عند فتح التطبيق
         window.onload = function() {
             if (tg.CloudStorage) {
                 tg.CloudStorage.getItem('user_balance', (error, value) => {
@@ -63,27 +63,27 @@
             }
         };
 
-        // عند العودة للتطبيق بعد مشاهدة الإعلان
-        window.onfocus = function() {
-            if (isWatching) {
-                balance += 0.003; // إضافة 0.003$ تلقائياً عند الرجوع
+        // الكشف عن خروج المستخدم للإعلان وعودته للتطبيق
+        document.addEventListener("visibilitychange", function() {
+            if (!document.hidden && isWatching) {
+                balance += 0.003; // إضافة 0.003$ بعد العودة من الإعلان
                 updateUI();
                 saveBalance();
                 
-                document.getElementById('statusMsg').innerText = "تمت إضافة 0.003$ إلى رصيدك بنجاح!";
+                document.getElementById('statusMsg').innerText = "تمت إضافة 0.003$ بنجاح!";
                 document.getElementById('statusMsg').style.color = "#00ff88";
                 isWatching = false; // إعادة الضبط
             }
-        };
+        });
 
         function updateUI() {
             document.getElementById('balanceDisplay').innerText = '$' + balance.toFixed(3);
         }
 
-        // الضغط على الزر يفتح الإعلان ويمركي بلي راه يتفرج
+        // فتح الإعلان وتسجيل خروج المستخدم للمشاهدة
         function watchAd() {
             isWatching = true;
-            document.getElementById('statusMsg').innerText = "جاري مشاهدة الإعلان...";
+            document.getElementById('statusMsg').innerText = "جاري مشاهدة الإعلان... ارجع للتطبيق بعد الإكمال.";
             document.getElementById('statusMsg').style.color = "#d4af37";
 
             if (tg.openLink) {
@@ -93,6 +93,7 @@
             }
         }
 
+        // طلب السحب (Binance, Payeer, PayPal)
         function requestWithdrawal() {
             const method = document.getElementById('withdrawMethod').value;
             const acc = document.getElementById('withdrawAccount').value;
@@ -108,6 +109,7 @@
             alert("تم تقديم طلب السحب بنجاح عبر " + method.toUpperCase() + "!");
         }
 
+        // حفظ الرصيد في تليجرام
         function saveBalance() {
             if (tg.CloudStorage) {
                 tg.CloudStorage.setItem('user_balance', balance.toString());
