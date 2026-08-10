@@ -3,104 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Adsterra Telegram WebApp</title>
+    <title>Goold</title>
+    <!-- مكتبة تلغرام الأساسية -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        * {
-            box-sizing: border-box;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            margin: 0;
-            padding: 0;
-        }
-        body {
-            background-color: #121212;
-            color: #ffffff;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-        .card {
-            background-color: #1e1e1e;
-            border-radius: 16px;
-            padding: 20px;
-            text-align: center;
-            border: 1px solid #2d2d2d;
-        }
-        .card-title {
-            color: #d4af37;
-            font-size: 16px;
-            margin-bottom: 8px;
-        }
-        .balance-val {
-            color: #00ffaa;
-            font-size: 32px;
-            font-weight: bold;
-            margin: 8px 0;
-        }
-        .btn-action {
-            background-color: #00ffaa;
-            color: #000000;
-            border: none;
-            width: 100%;
-            padding: 16px;
-            border-radius: 12px;
-            font-size: 18px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: opacity 0.2s;
-        }
-        .btn-action:active {
-            opacity: 0.8;
-        }
-        .status-text {
-            color: #00ffaa;
-            font-size: 13px;
-            margin-top: 8px;
-        }
-        select, input {
-            width: 100%;
-            padding: 14px;
-            background-color: #2a2a2a;
-            border: 1px solid #3a3a3a;
-            border-radius: 10px;
-            color: #ffffff;
-            font-size: 15px;
-            margin-bottom: 12px;
-            outline: none;
-        }
-        select:focus, input:focus {
-            border-color: #00ffaa;
-        }
+        body { font-family: system-ui, -apple-system, sans-serif; background-color: #121212; color: #fff; text-align: center; padding: 20px; }
+        .card { background: #1e1e1e; padding: 20px; border-radius: 16px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .balance { font-size: 32px; color: #00ff88; font-weight: bold; margin-top: 5px; }
+        .btn { background: #00ff88; color: #000; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 18px; cursor: pointer; transition: 0.2s; }
+        .btn:active { transform: scale(0.98); opacity: 0.9; }
     </style>
 </head>
 <body>
 
-    <!-- قسم الرصيد -->
     <div class="card">
-        <div class="card-title">رصيدك الحالي</div>
-        <div class="balance-val" id="userBalance">$0.000</div>
+        <p style="color: #aaa; margin: 0; font-size: 14px;">رصيدك الحالي</p>
+        <div class="balance" id="balanceDisplay">$0.000</div>
     </div>
 
-    <!-- قسم مشاهدة الإعلانات -->
     <div class="card">
-        <button class="btn-action" onclick="watchAdsterra()">📺 شاهد واربح الدولار معنا</button>
-        <div class="status-text" id="statusMsg">البوت جاهز للعمل.</div>
-    </div>
-
-    <!-- قسم سحب الأرباح -->
-    <div class="card">
-        <div class="card-title" style="text-align: right;">💳 سحب الأرباح</div>
-        
-        <select id="withdrawMethod">
-            <option value="Binance ID">منصة باينانس (Binance ID)</option>
-            <option value="Payeer Account">منصة باير (Payeer Account)</option>
-            <option value="PayPal Email">منصة باي بال (PayPal Email)</option>
-        </select>
-
-        <input type="text" id="accountAddress" placeholder="أدخل معرف الحساب أو البريد الإلكتروني">
-
-        <button class="btn-action" onclick="requestWithdrawal()">طلب السحب</button>
+        <button class="btn" onclick="watchAd()">📺 شاهد واربح الدولار معنا</button>
+        <p style="color: #00ff88; font-size: 12px; margin-top: 10px; margin-bottom: 0;">البوت جاهز للعمل.</p>
     </div>
 
     <script>
@@ -108,52 +31,50 @@
         tg.expand();
 
         let balance = 0.000;
+        // الرابط المباشر للإعلانات الخاص بك
+        const adLink = "https://www.effectivecpmnetwork.com/qjmwj4bzs?key=24bfd3c6268f10ea8ccec38c81b021cc";
 
-        // الرابط المباشر الخاص بك من Adsterra
-        const ADSTERRA_URL = "https://www.effectivecpmnetwork.com/m9c5ran4h?key=8ba8009e7334584f36d1a6fa674865d4";
+        // 1. استرجاع الرصيد المحفوظ فور فتح البوت
+        window.onload = function() {
+            if (tg.CloudStorage) {
+                tg.CloudStorage.getItem('user_balance', (error, value) => {
+                    if (!error && value !== null && value !== undefined) {
+                        balance = parseFloat(value);
+                        updateUI();
+                    }
+                });
+            }
+        };
 
-        function watchAdsterra() {
-            document.getElementById('statusMsg').innerText = "جاري فتح الإعلان...";
-            
-            // فتح رابط الإعلان في نافذة جديدة
-            window.open(ADSTERRA_URL, '_blank');
-
-            // حساب 50% من قيمة الإعلان للمستخدم برمجياً
-            const totalAdRevenue = 0.010; 
-            const userReward = totalAdRevenue * 0.50; 
-
-            setTimeout(() => {
-                balance += userReward;
-                document.getElementById('userBalance').innerText = `$${balance.toFixed(3)}`;
-                document.getElementById('statusMsg').innerText = `✅ تم إضافة الأرباح بنجاح إلى حسابك!`;
-            }, 3000);
+        // 2. تحديث الرصيد على الشاشة
+        function updateUI() {
+            document.getElementById('balanceDisplay').innerText = '$' + balance.toFixed(3);
         }
 
-        function requestWithdrawal() {
-            const method = document.getElementById('withdrawMethod').value;
-            const address = document.getElementById('accountAddress').value.trim();
-
-            if (!address) {
-                alert("يرجى إدخال معرف الحساب أو البريد الإلكتروني أولاً!");
-                return;
+        // 3. فتح الإعلان وحساب الأرباح
+        function watchAd() {
+            // فتح رابط الإعلانات المباشر
+            if (tg.openLink) {
+                tg.openLink(adLink);
+            } else {
+                window.open(adLink, '_blank');
             }
 
-            if (balance < 1.00) {
-                alert("الحد الأدنى للسحب هو $1.00");
-                return;
+            // إضافة نسبة الربح (مثال: 0.050$)
+            let reward = 0.050; 
+            balance += reward;
+
+            updateUI();
+            saveBalance();
+        }
+
+        // 4. حفظ الرصيد في CloudStorage لمنع ضياعه
+        function saveBalance() {
+            if (tg.CloudStorage) {
+                tg.CloudStorage.setItem('user_balance', balance.toString(), (error, success) => {
+                    if (error) console.error("خطأ في الحفظ:", error);
+                });
             }
-
-            tg.sendData(JSON.stringify({
-                action: "withdraw",
-                amount: balance.toFixed(3),
-                method: method,
-                address: address
-            }));
-
-            alert(`تم إرسال طلب السحب بنجاح عبر ${method}!`);
-            balance = 0.000;
-            document.getElementById('userBalance').innerText = "$0.000";
-            document.getElementById('accountAddress').value = "";
         }
     </script>
 </body>
