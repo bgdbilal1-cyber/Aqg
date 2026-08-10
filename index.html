@@ -6,22 +6,37 @@
     <title>Goold</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: sans-serif; background-color: #121212; color: #fff; text-align: center; padding: 20px; }
-        .card { background: #1e1e1e; padding: 20px; border-radius: 16px; margin-bottom: 20px; }
-        .balance { font-size: 32px; color: #00ff88; font-weight: bold; }
-        .btn { background: #00ff88; color: #000; border: none; padding: 15px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        body { font-family: system-ui, sans-serif; background-color: #121212; color: #fff; text-align: center; padding: 20px; }
+        .card { background: #1e1e1e; padding: 15px; border-radius: 16px; margin-bottom: 15px; text-align: right; }
+        .center-card { text-align: center; }
+        .balance { font-size: 32px; color: #00ff88; font-weight: bold; margin-top: 5px; text-align: center; }
+        .btn { background: #00ff88; color: #000; border: none; padding: 14px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; }
+        .card-title { color: #d4af37; font-weight: bold; font-size: 14px; margin-bottom: 10px; }
+        select, input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: #2a2a2a; color: #fff; box-sizing: border-box; text-align: right; }
+        #statusMsg { font-size: 14px; margin-top: 10px; min-height: 20px; font-weight: bold; }
     </style>
 </head>
 <body>
 
-    <div class="card">
-        <p style="color: #aaa; margin: 0;">رصيدك الحالي</p>
+    <div class="card center-card">
+        <p style="color: #aaa; margin: 0; font-size: 14px;">رصيدك الحالي</p>
         <div class="balance" id="balanceDisplay">$0.000</div>
     </div>
 
+    <div class="card center-card">
+        <button class="btn" id="watchBtn" onclick="watchAd()">📺 شاهد الإعلان واربح</button>
+        <p id="statusMsg" style="color: #aaa;">البوت جاهز.</p>
+    </div>
+
     <div class="card">
-        <button class="btn" id="watchBtn" onclick="watchAd()">📺 شاهد واربح الدولار معنا</button>
-        <p id="statusMsg" style="color: #aaa; margin-top: 15px;">البوت جاهز.</p>
+        <div class="card-title">💳 سحب الأرباح (الحد الأدنى $1)</div>
+        <select id="withdrawMethod">
+            <option value="binance">منصة باينانس (Binance ID)</option>
+            <option value="payeer">محفظة بيير (Payeer ID)</option>
+            <option value="paypal">بايبال (PayPal Email)</option>
+        </select>
+        <input type="text" id="withdrawAccount" placeholder="أدخل معرف الحساب">
+        <button class="btn" onclick="requestWithdrawal()">طلب السحب</button>
     </div>
 
     <script>
@@ -35,8 +50,11 @@
 
         window.onload = function() {
             if (tg.CloudStorage) {
-                tg.CloudStorage.getItem('user_balance', (err, val) => {
-                    if (val) { balance = parseFloat(val); updateUI(); }
+                tg.CloudStorage.getItem('user_balance', (error, value) => {
+                    if (!error && value && !isNaN(parseFloat(value))) {
+                        balance = parseFloat(value);
+                        updateUI();
+                    }
                 });
             }
         };
@@ -46,11 +64,12 @@
         }
 
         function watchAd() {
-            alert("تنبيه: يجب البقاء في صفحة الإعلان لمدة 5 ثوانٍ كاملة ثم العودة للبوت ليتم احتساب الربح.");
+            alert("⚠️ تنبيه: يجب البقاء في صفحة الإعلان لمدة 5 ثوانٍ كاملة ثم العودة للبوت لربح 0.003$");
             
             startTime = Date.now();
             isWaiting = true;
             document.getElementById('statusMsg').innerText = "⏳ شاهد الإعلان وانتظر 5 ثوانٍ...";
+            document.getElementById('statusMsg').style.color = "#d4af37";
             document.getElementById('watchBtn').disabled = true;
             
             tg.openLink(adLink);
@@ -59,18 +78,30 @@
         window.onfocus = function() {
             if (isWaiting) {
                 let timeElapsed = (Date.now() - startTime) / 1000;
+                
                 if (timeElapsed >= 5) {
-                    balance += 0.005;
+                    balance += 0.003; // تم التعديل إلى 0.003
                     updateUI();
                     saveBalance();
-                    document.getElementById('statusMsg').innerText = "✅ تم إضافة 0.005$ بنجاح!";
+                    document.getElementById('statusMsg').innerText = "✅ تم إضافة 0.003$ لرصيدك!";
+                    document.getElementById('statusMsg').style.color = "#00ff88";
                 } else {
-                    document.getElementById('statusMsg').innerText = "⚠️ لم تنتظر 5 ثوانٍ! أعد المحاولة.";
+                    document.getElementById('statusMsg').innerText = "❌ لم تنتظر 5 ثوانٍ! لا توجد أرباح.";
+                    document.getElementById('statusMsg').style.color = "#ff4444";
                 }
+                
                 isWaiting = false;
                 document.getElementById('watchBtn').disabled = false;
             }
         };
+
+        function requestWithdrawal() {
+            const method = document.getElementById('withdrawMethod').value;
+            const acc = document.getElementById('withdrawAccount').value;
+            if(!acc) { alert("يرجى إدخال الحساب أولاً!"); return; }
+            if(balance < 1.000) { alert("الحد الأدنى للسحب هو 1.000$"); return; }
+            alert("تم تقديم طلب السحب بنجاح عبر " + method.toUpperCase() + "!");
+        }
 
         function saveBalance() {
             if (tg.CloudStorage) tg.CloudStorage.setItem('user_balance', balance.toString());
