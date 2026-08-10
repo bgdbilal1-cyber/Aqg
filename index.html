@@ -26,7 +26,7 @@
     <!-- بطاقة مشاهدة الإعلانات -->
     <div class="card center-card">
         <button class="btn" onclick="watchAd()">📺 شاهد واربح الدولار معنا</button>
-        <p style="color: #00ff88; font-size: 12px; margin-top: 8px; margin-bottom: 0;">البوت جاهز للعمل.</p>
+        <p id="statusMsg" style="color: #00ff88; font-size: 12px; margin-top: 8px; margin-bottom: 0;">البوت جاهز للعمل.</p>
     </div>
 
     <!-- بطاقة سحب الأرباح -->
@@ -46,7 +46,7 @@
         tg.expand();
 
         let balance = 0.000;
-        // رابط الإعلانات الجديد
+        let isWatching = false; // متغير للتحقق إذا اضغط على زر الإعلان
         const adLink = "https://crummyneedle.com/pwvqw2jr3?key=c836b7ebf47f6372929432c125ba6a7b";
 
         // استرجاع الرصيد المحفوظ عند فتح التطبيق
@@ -55,8 +55,6 @@
                 tg.CloudStorage.getItem('user_balance', (error, value) => {
                     if (!error && value && !isNaN(parseFloat(value))) {
                         balance = parseFloat(value);
-                    } else {
-                        balance = 0.000;
                     }
                     updateUI();
                 });
@@ -65,27 +63,36 @@
             }
         };
 
-        // تحديث إظهار الرصيد على الشاشة
+        // عند العودة للتطبيق بعد مشاهدة الإعلان
+        window.onfocus = function() {
+            if (isWatching) {
+                balance += 0.003; // إضافة 0.003$ تلقائياً عند الرجوع
+                updateUI();
+                saveBalance();
+                
+                document.getElementById('statusMsg').innerText = "تمت إضافة 0.003$ إلى رصيدك بنجاح!";
+                document.getElementById('statusMsg').style.color = "#00ff88";
+                isWatching = false; // إعادة الضبط
+            }
+        };
+
         function updateUI() {
             document.getElementById('balanceDisplay').innerText = '$' + balance.toFixed(3);
         }
 
-        // مشاهدة الإعلان وزيادة 0.003$
+        // الضغط على الزر يفتح الإعلان ويمركي بلي راه يتفرج
         function watchAd() {
+            isWatching = true;
+            document.getElementById('statusMsg').innerText = "جاري مشاهدة الإعلان...";
+            document.getElementById('statusMsg').style.color = "#d4af37";
+
             if (tg.openLink) {
                 tg.openLink(adLink);
             } else {
                 window.open(adLink, '_blank');
             }
-
-            let reward = 0.003; // 0.003$ لكل مشاهدة
-            balance += reward;
-
-            updateUI();
-            saveBalance();
         }
 
-        // طلب السحب
         function requestWithdrawal() {
             const method = document.getElementById('withdrawMethod').value;
             const acc = document.getElementById('withdrawAccount').value;
@@ -101,7 +108,6 @@
             alert("تم تقديم طلب السحب بنجاح عبر " + method.toUpperCase() + "!");
         }
 
-        // حفظ الرصيد لمنع ضياعه عند الخروج
         function saveBalance() {
             if (tg.CloudStorage) {
                 tg.CloudStorage.setItem('user_balance', balance.toString());
@@ -110,3 +116,4 @@
     </script>
 </body>
 </html>
+
