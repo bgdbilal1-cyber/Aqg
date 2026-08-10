@@ -103,29 +103,22 @@
         <button class="btn-action" onclick="requestWithdrawal()">طلب السحب</button>
     </div>
 
-    <!-- سكريبت الإعلان المباشر من Adsterra -->
-    <script id="adsterraScript" src="https://pl30779719.effectivecpmnetwork.com/2d/0e/c0/2d0ec0f45e6be7055d198c54834cb0f1.js"></script>
-
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
 
         let balance = 0.000;
 
-        function watchAdsterra() {
-            document.getElementById('statusMsg').innerText = "جاري عرض الإعلان...";
-            
-            // إعادة تحميل سكريبت الإعلانات لعرض إعلان جديد
-            const oldScript = document.getElementById('adsterraScript');
-            if (oldScript) {
-                oldScript.remove();
-            }
-            const newScript = document.createElement('script');
-            newScript.id = 'adsterraScript';
-            newScript.src = "https://pl30779719.effectivecpmnetwork.com/2d/0e/c0/2d0ec0f45e6be7055d198c54834cb0f1.js";
-            document.body.appendChild(newScript);
+        // الرابط المباشر الخاص بك من Adsterra
+        const ADSTERRA_URL = "https://www.effectivecpmnetwork.com/m9c5ran4h?key=8ba8009e7334584f36d1a6fa674865d4";
 
-            // احتساب نسبة 50% وإضافتها لرصيد المستخدم
+        function watchAdsterra() {
+            document.getElementById('statusMsg').innerText = "جاري فتح الإعلان...";
+            
+            // فتح رابط الإعلان في نافذة جديدة
+            window.open(ADSTERRA_URL, '_blank');
+
+            // حساب 50% من قيمة الإعلان للمستخدم برمجياً
             const totalAdRevenue = 0.010; 
             const userReward = totalAdRevenue * 0.50; 
 
