@@ -23,13 +23,13 @@
         <div class="balance" id="balanceDisplay">$0.000</div>
     </div>
 
-    <!-- بطاقة الإعلانات -->
+    <!-- بطاقة مشاهدة الإعلانات -->
     <div class="card center-card">
         <button class="btn" onclick="watchAd()">📺 شاهد واربح الدولار معنا</button>
         <p style="color: #00ff88; font-size: 12px; margin-top: 8px; margin-bottom: 0;">البوت جاهز للعمل.</p>
     </div>
 
-    <!-- بطاقة سحب الأرباح (تم إعادتها) -->
+    <!-- بطاقة سحب الأرباح -->
     <div class="card">
         <div class="card-title">💳 سحب الأرباح</div>
         <select id="withdrawMethod">
@@ -46,7 +46,7 @@
         let balance = 0.000;
         const adLink = "https://www.effectivecpmnetwork.com/qjmwj4bzs?key=24bfd3c6268f10ea8ccec38c81b021cc";
 
-        // 1. استرجاع الرصيد وتفادي مشكلة NaN
+        // استرجاع الرصيد عند فتح التطبيق
         window.onload = function() {
             if (tg.CloudStorage) {
                 tg.CloudStorage.getItem('user_balance', (error, value) => {
@@ -62,12 +62,12 @@
             }
         };
 
-        // 2. تحديث الرصيد على الشاشة
+        // تحديث الرصيد المعروض
         function updateUI() {
             document.getElementById('balanceDisplay').innerText = '$' + balance.toFixed(3);
         }
 
-        // 3. فتح الإعلان وزيادة الأرباح
+        // مشاهدة الإعلان وزيادة 0.005$
         function watchAd() {
             if (tg.openLink) {
                 tg.openLink(adLink);
@@ -75,14 +75,14 @@
                 window.open(adLink, '_blank');
             }
 
-            let reward = 0.050; // نسبة الربح للمشاهدة
+            let reward = 0.005; // تم تعديل الربح إلى 0.005$ لكل مشاهدة
             balance += reward;
 
             updateUI();
             saveBalance();
         }
 
-        // 4. طلب السحب
+        // طلب السحب
         function requestWithdrawal() {
             const acc = document.getElementById('withdrawAccount').value;
             if(!acc) {
@@ -96,7 +96,7 @@
             alert("تم تقديم طلب السحب بنجاح!");
         }
 
-        // 5. حفظ الرصيد
+        // حفظ الرصيد لمنع ضياعه عند الخروج
         function saveBalance() {
             if (tg.CloudStorage) {
                 tg.CloudStorage.setItem('user_balance', balance.toString());
