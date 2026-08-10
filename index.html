@@ -12,7 +12,7 @@
         .balance { font-size: 32px; color: #00ff88; font-weight: bold; margin-top: 5px; text-align: center; }
         .btn { background: #00ff88; color: #000; border: none; padding: 14px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; }
         .card-title { color: #d4af37; font-weight: bold; font-size: 14px; margin-bottom: 10px; }
-        input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: #2a2a2a; color: #fff; box-sizing: border-box; text-align: right; }
+        select, input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: #2a2a2a; color: #fff; box-sizing: border-box; text-align: right; }
         #statusMsg { font-size: 14px; margin-top: 10px; min-height: 20px; font-weight: bold; color: #aaa; }
     </style>
 </head>
@@ -28,9 +28,15 @@
         <p id="statusMsg">اضغط للمشاهدة ثم عد للتطبيق</p>
     </div>
 
+    <!-- السحب مع القائمة الاختيارية -->
     <div class="card">
         <div class="card-title">💳 طلب السحب (الحد الأدنى $1)</div>
-        <input type="text" id="withdrawInfo" placeholder="أدخل رقم الحساب أو وسيلة الدفع">
+        <select id="withdrawMethod">
+            <option value="binance">منصة باينانس (Binance ID)</option>
+            <option value="payeer">محفظة بيير (Payeer ID)</option>
+            <option value="paypal">بايبال (PayPal Email)</option>
+        </select>
+        <input type="text" id="withdrawAccount" placeholder="أدخل معرف الحساب أو البريد الإلكتروني">
         <button class="btn" onclick="requestWithdrawal()">إرسال طلب السحب</button>
     </div>
 
@@ -63,7 +69,6 @@
             tg.openLink(adLink);
         }
 
-        // الكشف التلقائي عن العودة للتطبيق
         document.addEventListener("visibilitychange", function() {
             if (document.visibilityState === 'visible' && isWaiting) {
                 balance += 0.003;
@@ -75,10 +80,11 @@
         });
 
         function requestWithdrawal() {
-            const info = document.getElementById('withdrawInfo').value;
-            if(!info) { alert("يرجى إدخال بيانات الدفع!"); return; }
+            const method = document.getElementById('withdrawMethod').value;
+            const acc = document.getElementById('withdrawAccount').value;
+            if(!acc) { alert("يرجى إدخال الحساب أولاً!"); return; }
             if(balance < 1.000) { alert("الحد الأدنى للسحب هو 1.000$"); return; }
-            alert("تم إرسال طلب السحب بنجاح!");
+            alert("تم إرسال طلب السحب بنجاح عبر " + method.toUpperCase() + "!");
         }
 
         function saveBalance() {
