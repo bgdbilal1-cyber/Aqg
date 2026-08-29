@@ -3,65 +3,107 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>متجر الشحن الفوري</title>
+    <title>Goold Store</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: system-ui, sans-serif; background: #121212; color: #fff; padding: 15px; margin: 0; }
-        .card { background: #1e1e1e; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
-        .btn { background: #00ff88; color: #000; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; }
-        select, input { width: 100%; padding: 12px; margin-top: 8px; border-radius: 8px; border: 1px solid #333; background: #2a2a2a; color: #fff; box-sizing: border-box; font-size: 14px; }
-        .price-box { background: #252525; padding: 10px; border-radius: 8px; margin-top: 10px; border: 1px solid #00ff88; text-align: center; }
-        .price-tag { color: #00ff88; font-size: 20px; font-weight: bold; }
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.2);
+            --text-color: #f8fafc;
+        }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg-color); color: var(--text-color); padding: 15px; margin: 0; }
+        .title { text-align: center; font-size: 20px; font-weight: bold; margin-bottom: 15px; color: #fbbf24; }
+        .section-label { font-size: 14px; font-weight: bold; margin: 15px 0 8px; color: #94a3b8; }
+        
+        /* شبكة الألعاب وطرق الدفع */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        
+        .opt-card {
+            background: var(--card-bg);
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .opt-card.active {
+            border-color: var(--accent-color);
+            background: var(--accent-glow);
+            color: var(--accent-color);
+        }
+        
+        /* أسعار العروض */
+        .prod-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .prod-card {
+            background: var(--card-bg);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+        }
+        .prod-card.active { border: 2px solid var(--accent-color); background: var(--accent-glow); }
+        .prod-name { font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+        .prod-price { font-size: 14px; color: var(--accent-color); font-weight: bold; }
+
+        input {
+            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155;
+            background: var(--card-bg); color: #fff; box-sizing: border-box; font-size: 14px; text-align: center; margin-top: 5px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff; border: none; padding: 14px; width: 100%; border-radius: 10px;
+            font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 20px;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
     </style>
 </head>
 <body>
 
-    <div class="card">
-        <h3>🎮 1. اختر اللعبة</h3>
-        <select id="gameSelect" onchange="loadProducts()">
-            <option value="ff">🔥 Free Fire</option>
-            <option value="pes">⚽ eFootball PES</option>
-        </select>
+    <div class="title">🔸 Goold Store 🔸</div>
+
+    <div class="section-label">🎮 1. اختر اللعبة</div>
+    <div class="grid-2">
+        <div class="opt-card active" onclick="selectGame('ff', this)">🔥 Free Fire</div>
+        <div class="opt-card" onclick="selectGame('pes', this)">⚽ eFootball PES</div>
     </div>
 
-    <div class="card">
-        <h3>💎 2. اختر العرض</h3>
-        <select id="prodSelect" onchange="updatePrice()"></select>
+    <div class="section-label">💳 2. طريقة الدفع</div>
+    <div class="grid-3">
+        <div class="opt-card active" onclick="selectPay('dzd', this)">بريدي موب</div>
+        <div class="opt-card" onclick="selectPay('flexy', this)">فليكسي</div>
+        <div class="opt-card" onclick="selectPay('usd', this)">Binance</div>
     </div>
 
-    <div class="card">
-        <h3>💳 3. اختر طريقة الدفع</h3>
-        <select id="payMethod" onchange="updatePrice()">
-            <option value="dzd">بريدي موب (BaridiMob)</option>
-            <option value="flexy">فليكسي (Flexy)</option>
-            <option value="usd">Binance (USDT / $)</option>
-        </select>
+    <div class="section-label">💎 3. اختر العرض</div>
+    <div class="prod-grid" id="prodContainer"></div>
 
-        <div class="price-box">
-            <span>السعر الإجمالي:</span>
-            <div class="price-tag" id="priceDisplay">---</div>
-        </div>
-    </div>
+    <div class="section-label" style="margin-top: 20px;">📝 4. معرف اللاعب (ID)</div>
+    <input type="text" id="playerId" placeholder="ضع الـ ID هنا">
 
-    <div class="card">
-        <h3>📝 4. معلومات الحساب</h3>
-        <label>معرّف اللاعب (Player ID):</label>
-        <input type="text" id="playerId" placeholder="أدخل الـ ID هنا">
-
-        <button class="btn" onclick="sendOrder()">تأكيد وإرسال الطلب</button>
-    </div>
+    <button class="btn" onclick="sendOrder()">إرسال الطلب الآن ⚡</button>
 
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        // قائمة العروض والأسعار (بالدينار، الفليكسي، والدولار)
+        let currentGame = 'ff';
+        let currentPay = 'dzd';
+        let selectedProdIndex = 0;
+
         const CATALOG = {
             ff: [
                 { name: "100 جوهرة", dzd: 300, flexy: 350, usd: 1.5 },
                 { name: "200 جوهرة", dzd: 600, flexy: 700, usd: 3.0 },
                 { name: "500 جوهرة", dzd: 1400, flexy: 1600, usd: 7.0 },
-                { name: "بويا باس (Booyah Pass)", dzd: 1100, flexy: 1300, usd: 5.5 },
+                { name: "بويا باس", dzd: 1100, flexy: 1300, usd: 5.5 },
                 { name: "عضوية أسبوعية", dzd: 650, flexy: 750, usd: 3.2 },
                 { name: "عضوية شهرية", dzd: 2600, flexy: 3000, usd: 13.0 }
             ],
@@ -73,66 +115,65 @@
             ]
         };
 
-        function loadProducts() {
-            const game = document.getElementById('gameSelect').value;
-            const prodSelect = document.getElementById('prodSelect');
-            prodSelect.innerHTML = "";
+        function renderProducts() {
+            const container = document.getElementById('prodContainer');
+            container.innerHTML = '';
+            
+            CATALOG[currentGame].forEach((prod, index) => {
+                let priceText = '';
+                if (currentPay === 'dzd') priceText = `${prod.dzd} دج`;
+                if (currentPay === 'flexy') priceText = `${prod.flexy} دج`;
+                if (currentPay === 'usd') priceText = `${prod.usd} $`;
 
-            CATALOG[game].forEach((item, index) => {
-                let opt = document.createElement('option');
-                opt.value = index;
-                opt.innerText = item.name;
-                prodSelect.appendChild(opt);
+                const card = document.createElement('div');
+                card.className = `prod-card ${index === selectedProdIndex ? 'active' : ''}`;
+                card.onclick = () => {
+                    selectedProdIndex = index;
+                    renderProducts();
+                };
+
+                card.innerHTML = `
+                    <div class="prod-name">${prod.name}</div>
+                    <div class="prod-price">${priceText}</div>
+                `;
+                container.appendChild(card);
             });
-
-            updatePrice();
         }
 
-        function updatePrice() {
-            const game = document.getElementById('gameSelect').value;
-            const prodIndex = document.getElementById('prodSelect').value;
-            const method = document.getElementById('payMethod').value;
-            
-            if (prodIndex === "" || !CATALOG[game][prodIndex]) return;
+        function selectGame(game, el) {
+            currentGame = game;
+            selectedProdIndex = 0;
+            document.querySelectorAll('.grid-2 .opt-card').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            renderProducts();
+        }
 
-            const selectedProd = CATALOG[game][prodIndex];
-            const display = document.getElementById('priceDisplay');
-
-            if (method === "dzd") {
-                display.innerText = `${selectedProd.dzd} دج`;
-            } else if (method === "flexy") {
-                display.innerText = `${selectedProd.flexy} دج (فليكسي)`;
-            } else if (method === "usd") {
-                display.innerText = `${selectedProd.usd} $ (USDT)`;
-            }
+        function selectPay(pay, el) {
+            currentPay = pay;
+            document.querySelectorAll('.grid-3 .opt-card').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            renderProducts();
         }
 
         function sendOrder() {
-            const game = document.getElementById('gameSelect').value;
-            const prodIndex = document.getElementById('prodSelect').value;
-            const prodName = CATALOG[game][prodIndex].name;
             const id = document.getElementById('playerId').value;
-            const method = document.getElementById('payMethod').value;
-            const priceText = document.getElementById('priceDisplay').innerText;
-
             if (!id) {
                 alert("يرجى إدخال ID اللاعب!");
                 return;
             }
-
-            tg.sendData(JSON.stringify({
-                game: game === 'ff' ? 'Free Fire' : 'eFootball PES',
-                product: prodName,
-                player_id: id,
-                payment_method: method,
-                price: priceText
-            }));
+            const prod = CATALOG[currentGame][selectedProdIndex];
             
+            tg.sendData(JSON.stringify({
+                game: currentGame === 'ff' ? 'Free Fire' : 'eFootball PES',
+                product: prod.name,
+                player_id: id,
+                payment_method: currentPay,
+                price: currentPay === 'usd' ? `${prod.usd}$` : (currentPay === 'flexy' ? `${prod.flexy} دج` : `${prod.dzd} دج`)
+            }));
             tg.close();
         }
 
-        // تحميل العروض لأول مرة
-        loadProducts();
+        renderProducts();
     </script>
 </body>
 </html>
