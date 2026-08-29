@@ -3,119 +3,136 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Goold</title>
+    <title>متجر الشحن الفوري</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background-color: #121212; color: #fff; text-align: center; padding: 20px; }
-        .card { background: #1e1e1e; padding: 15px; border-radius: 16px; margin-bottom: 15px; text-align: right; }
-        .center-card { text-align: center; }
-        .balance { font-size: 32px; color: #00ff88; font-weight: bold; margin-top: 5px; text-align: center; }
-        .btn { background: #00ff88; color: #000; border: none; padding: 14px; width: 100%; border-radius: 10px; font-weight: bold; font-size: 16px; cursor: pointer; }
-        .card-title { color: #d4af37; font-weight: bold; font-size: 14px; margin-bottom: 10px; }
-        select, input { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #333; background: #2a2a2a; color: #fff; box-sizing: border-box; text-align: right; }
+        body { font-family: system-ui, sans-serif; background: #121212; color: #fff; padding: 15px; margin: 0; }
+        .card { background: #1e1e1e; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
+        .btn { background: #00ff88; color: #000; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; }
+        select, input { width: 100%; padding: 12px; margin-top: 8px; border-radius: 8px; border: 1px solid #333; background: #2a2a2a; color: #fff; box-sizing: border-box; font-size: 14px; }
+        .price-box { background: #252525; padding: 10px; border-radius: 8px; margin-top: 10px; border: 1px solid #00ff88; text-align: center; }
+        .price-tag { color: #00ff88; font-size: 20px; font-weight: bold; }
     </style>
 </head>
 <body>
 
-    <!-- بطاقة الرصيد -->
-    <div class="card center-card">
-        <p style="color: #aaa; margin: 0; font-size: 14px;">رصيدك الحالي</p>
-        <div class="balance" id="balanceDisplay">$0.000</div>
-    </div>
-
-    <!-- بطاقة مشاهدة الإعلانات -->
-    <div class="card center-card">
-        <button class="btn" onclick="watchAd()">📺 شاهد واربح الدولار معنا</button>
-        <p id="statusMsg" style="color: #00ff88; font-size: 12px; margin-top: 8px; margin-bottom: 0;">البوت جاهز للعمل.</p>
-    </div>
-
-    <!-- بطاقة سحب الأرباح -->
     <div class="card">
-        <div class="card-title">💳 سحب الأرباح</div>
-        <select id="withdrawMethod">
-            <option value="binance">منصة باينانس (Binance ID)</option>
-            <option value="payeer">محفظة بيير (Payeer ID)</option>
-            <option value="paypal">بايبال (PayPal Email)</option>
+        <h3>🎮 1. اختر اللعبة</h3>
+        <select id="gameSelect" onchange="loadProducts()">
+            <option value="ff">🔥 Free Fire</option>
+            <option value="pes">⚽ eFootball PES</option>
         </select>
-        <input type="text" id="withdrawAccount" placeholder="أدخل معرف الحساب أو البريد الإلكتروني">
-        <button class="btn" onclick="requestWithdrawal()">طلب السحب</button>
+    </div>
+
+    <div class="card">
+        <h3>💎 2. اختر العرض</h3>
+        <select id="prodSelect" onchange="updatePrice()"></select>
+    </div>
+
+    <div class="card">
+        <h3>💳 3. اختر طريقة الدفع</h3>
+        <select id="payMethod" onchange="updatePrice()">
+            <option value="dzd">بريدي موب (BaridiMob)</option>
+            <option value="flexy">فليكسي (Flexy)</option>
+            <option value="usd">Binance (USDT / $)</option>
+        </select>
+
+        <div class="price-box">
+            <span>السعر الإجمالي:</span>
+            <div class="price-tag" id="priceDisplay">---</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>📝 4. معلومات الحساب</h3>
+        <label>معرّف اللاعب (Player ID):</label>
+        <input type="text" id="playerId" placeholder="أدخل الـ ID هنا">
+
+        <button class="btn" onclick="sendOrder()">تأكيد وإرسال الطلب</button>
     </div>
 
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        let balance = 0.000;
-        let isWatching = false; 
-        const adLink = "https://crummyneedle.com/pwvqw2jr3?key=c836b7ebf47f6372929432c125ba6a7b";
-
-        // استرجاع الرصيد عند فتح التطبيق
-        window.onload = function() {
-            if (tg.CloudStorage) {
-                tg.CloudStorage.getItem('user_balance', (error, value) => {
-                    if (!error && value && !isNaN(parseFloat(value))) {
-                        balance = parseFloat(value);
-                    }
-                    updateUI();
-                });
-            } else {
-                updateUI();
-            }
+        // قائمة العروض والأسعار (بالدينار، الفليكسي، والدولار)
+        const CATALOG = {
+            ff: [
+                { name: "100 جوهرة", dzd: 300, flexy: 350, usd: 1.5 },
+                { name: "200 جوهرة", dzd: 600, flexy: 700, usd: 3.0 },
+                { name: "500 جوهرة", dzd: 1400, flexy: 1600, usd: 7.0 },
+                { name: "بويا باس (Booyah Pass)", dzd: 1100, flexy: 1300, usd: 5.5 },
+                { name: "عضوية أسبوعية", dzd: 650, flexy: 750, usd: 3.2 },
+                { name: "عضوية شهرية", dzd: 2600, flexy: 3000, usd: 13.0 }
+            ],
+            pes: [
+                { name: "130 Coins", dzd: 350, flexy: 400, usd: 1.8 },
+                { name: "550 Coins", dzd: 1450, flexy: 1650, usd: 7.2 },
+                { name: "1040 Coins", dzd: 2700, flexy: 3100, usd: 13.5 },
+                { name: "2130 Coins", dzd: 5300, flexy: 6000, usd: 26.5 }
+            ]
         };
 
-        // الكشف عن خروج المستخدم للإعلان وعودته للتطبيق
-        document.addEventListener("visibilitychange", function() {
-            if (!document.hidden && isWatching) {
-                balance += 0.003; // إضافة 0.003$ بعد العودة من الإعلان
-                updateUI();
-                saveBalance();
-                
-                document.getElementById('statusMsg').innerText = "تمت إضافة 0.003$ بنجاح!";
-                document.getElementById('statusMsg').style.color = "#00ff88";
-                isWatching = false; // إعادة الضبط
-            }
-        });
+        function loadProducts() {
+            const game = document.getElementById('gameSelect').value;
+            const prodSelect = document.getElementById('prodSelect');
+            prodSelect.innerHTML = "";
 
-        function updateUI() {
-            document.getElementById('balanceDisplay').innerText = '$' + balance.toFixed(3);
+            CATALOG[game].forEach((item, index) => {
+                let opt = document.createElement('option');
+                opt.value = index;
+                opt.innerText = item.name;
+                prodSelect.appendChild(opt);
+            });
+
+            updatePrice();
         }
 
-        // فتح الإعلان وتسجيل خروج المستخدم للمشاهدة
-        function watchAd() {
-            isWatching = true;
-            document.getElementById('statusMsg').innerText = "جاري مشاهدة الإعلان... ارجع للتطبيق بعد الإكمال.";
-            document.getElementById('statusMsg').style.color = "#d4af37";
+        function updatePrice() {
+            const game = document.getElementById('gameSelect').value;
+            const prodIndex = document.getElementById('prodSelect').value;
+            const method = document.getElementById('payMethod').value;
+            
+            if (prodIndex === "" || !CATALOG[game][prodIndex]) return;
 
-            if (tg.openLink) {
-                tg.openLink(adLink);
-            } else {
-                window.open(adLink, '_blank');
+            const selectedProd = CATALOG[game][prodIndex];
+            const display = document.getElementById('priceDisplay');
+
+            if (method === "dzd") {
+                display.innerText = `${selectedProd.dzd} دج`;
+            } else if (method === "flexy") {
+                display.innerText = `${selectedProd.flexy} دج (فليكسي)`;
+            } else if (method === "usd") {
+                display.innerText = `${selectedProd.usd} $ (USDT)`;
             }
         }
 
-        // طلب السحب (Binance, Payeer, PayPal)
-        function requestWithdrawal() {
-            const method = document.getElementById('withdrawMethod').value;
-            const acc = document.getElementById('withdrawAccount').value;
+        function sendOrder() {
+            const game = document.getElementById('gameSelect').value;
+            const prodIndex = document.getElementById('prodSelect').value;
+            const prodName = CATALOG[game][prodIndex].name;
+            const id = document.getElementById('playerId').value;
+            const method = document.getElementById('payMethod').value;
+            const priceText = document.getElementById('priceDisplay').innerText;
 
-            if(!acc) {
-                alert("يرجى إدخال معرف الحساب أو البريد الإلكتروني أولاً!");
+            if (!id) {
+                alert("يرجى إدخال ID اللاعب!");
                 return;
             }
-            if(balance < 1.000) {
-                alert("الحد الأدنى للسحب هو 1.000$");
-                return;
-            }
-            alert("تم تقديم طلب السحب بنجاح عبر " + method.toUpperCase() + "!");
+
+            tg.sendData(JSON.stringify({
+                game: game === 'ff' ? 'Free Fire' : 'eFootball PES',
+                product: prodName,
+                player_id: id,
+                payment_method: method,
+                price: priceText
+            }));
+            
+            tg.close();
         }
 
-        // حفظ الرصيد في تليجرام
-        function saveBalance() {
-            if (tg.CloudStorage) {
-                tg.CloudStorage.setItem('user_balance', balance.toString());
-            }
-        }
+        // تحميل العروض لأول مرة
+        loadProducts();
     </script>
 </body>
 </html>
-
